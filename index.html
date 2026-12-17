@@ -25,9 +25,9 @@
       <div class="brand"><span aria-hidden="true">🔥</span> CritterScript</div>
       <nav class="top-actions">
         <span class="level" id="level">Level 0</span>
-        <button type="button" class="top-btn" id="notebook-open" aria-label="Notebook">📓<span class="top-label"> Notebook</span><span class="nb-count" id="nb-count"></span></button>
+        <button type="button" class="top-btn" id="notebook-open" aria-haspopup="dialog" aria-controls="notebook" aria-expanded="false" aria-label="Notebook">📓<span class="top-label"> Notebook</span><span class="nb-count" id="nb-count"></span></button>
         <button type="button" class="top-btn icon" id="sound-toggle" aria-pressed="true" aria-label="Sound on">🔊</button>
-        <button type="button" class="top-btn icon" id="more-open" aria-label="Menu">☰</button>
+        <button type="button" class="top-btn icon" id="more-open" aria-haspopup="dialog" aria-controls="more" aria-expanded="false" aria-label="Menu">☰</button>
       </nav>
     </header>
 
@@ -109,7 +109,7 @@
   </main>
 
   <!-- ☰ MENU: the extras, out of the way of the game -->
-  <aside class="drawer" id="more" hidden aria-labelledby="more-title">
+  <dialog class="drawer side-panel" id="more" hidden aria-labelledby="more-title">
     <div class="nb-head"><h2 id="more-title">☰ Menu</h2><button type="button" class="chip" id="more-close">Close</button></div>
     <div class="menu-block">
       <p class="eyebrow">YOUR FILES</p>
@@ -146,10 +146,10 @@
       <p><a href="guide.html">📖 Read the full guide</a></p>
       <p><button type="button" class="chip" id="start-over">Reset progress…</button> <span class="small">keeps your code and difficulty</span></p>
     </div>
-  </aside>
+  </dialog>
 
   <!-- The Notebook: slides in from the right -->
-  <aside class="notebook" id="notebook" hidden aria-labelledby="nb-title">
+  <dialog class="notebook side-panel" id="notebook" hidden aria-labelledby="nb-title">
     <div class="nb-head">
       <div><p class="eyebrow">WHAT I'VE LEARNED</p><h2 id="nb-title">📓 Notebook</h2></div>
       <button type="button" class="chip" id="notebook-close">Close</button>
@@ -162,11 +162,11 @@
       <div class="nb-dots" id="nb-dots" aria-hidden="true"></div>
       <button type="button" class="primary" id="nb-next">Next →</button>
     </div>
-  </aside>
+  </dialog>
 
   <!-- POP-UP: "How to play" and short intros. Closes with ✕, Esc, or a click outside. -->
   <!-- ✏️ CODE EDITOR: online only. Change your files right in the game. -->
-  <aside class="editor" id="editor" hidden aria-labelledby="ed-title">
+  <dialog class="editor side-panel" id="editor" hidden aria-labelledby="ed-title">
     <div class="nb-head">
       <div><p class="eyebrow">YOUR CODE</p><h2 id="ed-title">✏️ Edit code</h2></div>
       <button type="button" class="chip" id="ed-close">Close</button>
@@ -177,14 +177,15 @@
       <pre class="ed-gutter" id="ed-gutter" aria-hidden="true"></pre>
       <textarea id="ed-text" class="ed-text" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Code"></textarea>
     </div>
-    <p class="small" id="ed-status"></p>
+    <p class="small" id="ed-status" role="status" aria-live="polite"></p>
     <div class="ed-actions">
       <button type="button" class="primary" id="ed-save">Save &amp; run</button>
       <button type="button" class="chip" id="ed-undo">Undo my typing</button>
-      <button type="button" class="chip" id="ed-reset" hidden>Reset to original</button>
+      <button type="button" class="chip" id="ed-reset" aria-expanded="false" aria-controls="ed-reset-choice" hidden>Reset to original…</button>
     </div>
-    <p class="small">Change a word or number, then <b>Save &amp; run</b>. A <b>green</b> bar means it worked; a <b>red</b> one says which line to fix. Your version stays in this browser. It runs as JavaScript in the game; edit only code you trust.</p>
-  </aside>
+    <div id="ed-reset-choice" class="ed-actions" hidden><span>Discard changes to this file?</span><button class="chip" type="button" id="ed-reset-cancel">Cancel</button><button class="primary" type="button" id="ed-reset-confirm">Restore original</button></div>
+    <p class="small">Change a word or number, then <b>Save &amp; run</b>. A <b>green</b> bar means it worked; a <b>red</b> one says which line to fix. Saved code stays in this browser. Unrun drafts stay in this tab. Use straight quotes for code delimiters. Only run code you trust.</p>
+  </dialog>
 
   <dialog class="modal" id="modal" aria-labelledby="modal-title" hidden>
     <button type="button" class="modal-x" id="modal-x" aria-label="Close">✕</button>
@@ -217,6 +218,7 @@
   <script src="game-parts/embersnoot.js"></script>
   <script src="game-parts/dewsnoot.js"></script>
   <script src="game-parts/battle.js"></script>
+  <script src="game-parts/panels.js"></script>
   <script src="game-parts/editor.js"></script>
   <script src="game-parts/lessons.js"></script>
 </body>

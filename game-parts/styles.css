@@ -428,3 +428,34 @@ kbd { font: 700 .75rem ui-monospace, monospace; border: 1px solid var(--line); b
 /* ---- How to play: the optional extra boxes ---- */
 .howto-more { margin-top: 12px; }
 .howto-more summary { cursor: pointer; font-weight: 700; color: var(--ember); margin-bottom: 10px; }
+
+/* The native top layer keeps drawers above the arena and makes background controls inert. */
+.side-panel { left: auto; right: 0; margin: 0 0 0 auto; height: 100%; max-height: none; max-width: 100%; border: 0; border-left: 1px solid var(--line); color: var(--ink); }
+.side-panel::backdrop { background: rgba(30, 20, 16, .48); }
+body:has(dialog[open]) { overflow: hidden; }
+.ed-file { width: 100%; min-width: 0; }
+.ed-text { min-width: 0; }
+.ed-gutter { color: #b7a196; }
+@media (max-width: 440px) {
+  .editor, .notebook, .drawer { padding-inline: 14px; }
+  .editor .ed-actions button, .notebook .nb-nav button, .drawer button { min-height: 44px; }
+  .move-btn { min-height: 51px; }
+}
+
+/* Small arenas retain the full idle sprites and allow long custom names to wrap. */
+@media (max-width: 440px) {
+  .arena-card { padding: 10px; }
+  .arena { min-height: 234px; }
+  .side { min-width: 0; }
+  .name-wrap, .pet-name { min-width: 0; overflow-wrap: anywhere; }
+  .pet-name { font-size: .80rem; }
+  .ember-canvas { width: min(160px, 100%); height: auto; aspect-ratio: 13 / 14; }
+  .dew-stage { height: 146px; display: block; }
+  .dew-mover { position: absolute; width: 192px; height: 208px; bottom: 0; left: 50%; margin: 0 0 0 -96px; }
+  .dew-scale { margin: 0; transform: scale(-.55, .55); transform-origin: 50% 100%; }
+  .intent { left: 0; max-width: 100%; }
+  .action-banner { max-width: 94%; white-space: normal; text-align: center; }
+  .toast { font-size: .85rem; line-height: 1.4; bottom: 12px; padding: 8px 12px; }
+}
+.toast { pointer-events: none; }
+.ed-box:focus-within { outline: 3px solid var(--ember); outline-offset: 2px; }

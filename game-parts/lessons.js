@@ -308,13 +308,10 @@ const Lessons = (() => {
   function celebrate(newly) {
     if (!newly.length) return;
     const lv = level();
-    let msg = `✓ Quest complete: ${newly.map(q => q.title).join(", ")}. ${newly.map(q => q.doneNote ? q.doneNote + " " : "").join("")}${S.name} is now Level ${lv}.`;
-    msg += " 📓 New Notebook card unlocked.";
-    if (UNLOCKS[lv]) msg += " " + UNLOCKS[lv];
-    if (lv <= 10) msg += ` ${S.name} grows: ${Battle.emberMax(lv)} puff${lv % 4 === 0 ? `, and +${Battle.powerBonus(lv)} power on every hit` : ""}.`;
-    if (lv <= 8) msg += " Dewsnoot trains a little harder too.";
-    const lore = extras.lore.filter(l => l.unlockAt === lv);
-    if (lore.length) msg += ` 📜 New lore: ${lore.map(l => l.title).join(", ")}.`;
+    const titles = newly.length === 1 ? newly[0].title : `${newly.length} quests complete`;
+    const unlock = UNLOCKS[lv] ? " " + UNLOCKS[lv] : "";
+    const lore = extras.lore.some(l => l.unlockAt === lv);
+    const msg = `✓ ${titles} · Level ${lv}. Check your Notebook${lore ? " for new lore" : ""}.${unlock}`;
     toast(msg);
     Ember.setLevel(lv);
     const tier = lv === 8 ? 2 : lv === 12 ? 3 : 0;
@@ -348,6 +345,7 @@ const Lessons = (() => {
 
   function drawNotebook() {
     const ch = C[nbCh], seen = progress.seen || (progress.seen = []);
+    const restoreTab = $("nb-tabs").contains(document.activeElement);
     // chapter tabs
     $("nb-tabs").innerHTML = "";
     C.forEach((c, i) => {
@@ -356,9 +354,13 @@ const Lessons = (() => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "nb-tab"; b.setAttribute("aria-pressed", String(i === nbCh));
       b.innerHTML = `<span class="nb-tab-icon">${c.icon}</span><span><b>${i + 1}. ${c.title}</b><small>${open}/${c.cards.length} cards${done ? " · ✓" : ""}</small></span>`;
-      b.addEventListener("click", () => { nbCh = i; nbIdx = 0; drawNotebook(); });
+      b.addEventListener("click", () => {
+        nbCh = i; nbIdx = 0; drawNotebook();
+        $("nb-tabs").querySelector('[aria-pressed="true"]')?.focus();
+      });
       $("nb-tabs").append(b);
     });
+    if (restoreTab) $("nb-tabs").querySelector('[aria-pressed="true"]')?.focus();
     const shut = C.length - openChapters().length;
     if (shut) {
       const note = document.createElement("p"); note.className = "nb-more small";
@@ -449,7 +451,7 @@ const Lessons = (() => {
   const hasCard = questId => C.some(ch => ch.cards.some(c => c.quest === questId));
   function openNotebookAt(questId) {
     C.forEach((ch, i) => ch.cards.forEach((c, j) => { if (c.quest === questId) { nbCh = i; nbIdx = j; } }));
-    $("notebook").hidden = false; drawNotebook(); $("notebook-close").focus();
+    Panels.open($("notebook"), { first: "#notebook-close", trigger: $("notebook-open"), onClose: renderBadgeOnly }); drawNotebook();
   }
 
   function openNotebook() {
@@ -460,9 +462,9 @@ const Lessons = (() => {
       const c = C[i].cards[j];
       if (unlocked(c) && !seen.includes(c.id)) { nbCh = i; nbIdx = j; break outer; }
     }
-    $("notebook").hidden = false; drawNotebook(); $("notebook-close").focus();
+    Panels.open($("notebook"), { first: "#notebook-close", trigger: $("notebook-open"), onClose: renderBadgeOnly }); drawNotebook();
   }
-  function closeNotebook() { $("notebook").hidden = true; renderBadgeOnly(); }
+  function closeNotebook() { Panels.close($("notebook")); }
 
   function toast(msg) {
     const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -612,11 +614,10 @@ const Lessons = (() => {
 
   // ---- ☰ Menu, the "All quests" list, and trying a new name ----
   function initMenu() {
-    const open = () => { $("more").hidden = false; $("more-close").focus(); };
-    const close = () => { $("more").hidden = true; };
+    const open = () => Panels.open($("more"), { first: "#more-close", trigger: $("more-open") });
+    const close = () => Panels.close($("more"));
     $("more-open").addEventListener("click", open);
     $("more-close").addEventListener("click", close);
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").open && !$("more").hidden) { close(); $("more-open").focus(); } });
     // a code peek opened from the menu: close the menu so you can see it
     document.querySelectorAll("#more [data-peek]").forEach(b => b.addEventListener("click", close));
     $("all-quests-toggle").addEventListener("click", () => {
@@ -816,6 +817,7 @@ const Lessons = (() => {
       onClose?.();
     };
     modal.onkeydown = e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
       if (e.key !== "Tab") return;
       const controls = Array.from(modal.querySelectorAll("button, a[href], summary, select, input, textarea, [tabindex]"))
         .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
@@ -938,8 +940,7 @@ const Lessons = (() => {
     if (!isLocal) {
       $("preview-banner").hidden = false; $("menu-edit").hidden = false;
       document.querySelectorAll(".local-only").forEach(el => el.hidden = true);
-      $("menu-edit-btn").addEventListener("click", () => { $("more").hidden = true; Editor.open(); });
-      if (Editor.takeNote()) setTimeout(() => toast("Your keyboard typed curly quotes “ ”. Code only reads straight ones \" \", so the editor straightened them for you."), 800);
+      $("menu-edit-btn").addEventListener("click", () => { Panels.close($("more")); Editor.open(); });
     }
     document.querySelectorAll(".pet-name").forEach(el => el.textContent = S.name);
     // Your badge: "ROBIN · TEAM FLAME 🔥", or "YOU · TEAM FLAME 🔥" with no name.
@@ -954,7 +955,7 @@ const Lessons = (() => {
     $("peek-close").addEventListener("click", () => $("peek").hidden = true);
     initStartOver();
     showStartPopup();
-    $("howto-open").addEventListener("click", () => { $("more").hidden = true; openModal(howToHTML(false), { returnFocus: $("more-open") }); });
+    $("howto-open").addEventListener("click", () => { Panels.close($("more")); openModal(howToHTML(false), { returnFocus: $("more-open") }); });
     initConsoleHelper();
     initMenu();
     initDifficulty();
@@ -967,9 +968,9 @@ const Lessons = (() => {
     $("nb-next").addEventListener("click", () => nbStep(1));
     document.addEventListener("keydown", e => {
       if ($("notebook").hidden || $("modal").open) return;
-      if (e.key === "Escape") closeNotebook();
-      if (e.key === "ArrowRight") nbStep(1);
-      if (e.key === "ArrowLeft") nbStep(-1);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault(); nbStep(e.key === "ArrowRight" ? 1 : -1);
+      }
     });
     Battle.init(S); Battle.start();
   }

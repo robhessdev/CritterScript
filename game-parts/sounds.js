@@ -7,14 +7,21 @@
 
 const Sound = (() => {
   const KEY = "snoot-pets-sound";
-  let on = true, ctx = null;
+  let on = true, ctx = null, master = null;
   try { on = localStorage.getItem(KEY) !== "off"; } catch (e) {}
 
   // Browsers only allow sound after you click something,
   // so the audio engine starts on the first sound we play.
   function engine() {
-    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); }
-    if (ctx.state === "suspended") ctx.resume();
+    if (!ctx) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return null;
+      ctx = new A();
+      master = ctx.createGain();
+      master.gain.value = on ? .8 : 0;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -23,18 +30,20 @@ const Sound = (() => {
     const c = engine(); if (!c) return;
     const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + secs);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + secs);
-    o.connect(g).connect(c.destination); o.start(t); o.stop(t + secs + .02);
+    g.gain.setValueAtTime(.001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .009);
+    g.gain.exponentialRampToValueAtTime(.001, t + secs);
+    o.connect(g).connect(master); o.start(t); o.stop(t + secs + .02);
   }
   // Noise: a short burst of static, filtered to sound like crackle or splash.
   function noise(secs, freq, vol = .15, delay = 0) {
     const c = engine(); if (!c) return;
     const t = c.currentTime + delay, len = Math.floor(c.sampleRate * secs);
     const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.min(1, i / (c.sampleRate * .008)) * (1 - i / len);
     const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     f.type = "bandpass"; f.frequency.value = freq; g.gain.value = vol;
-    src.buffer = buf; src.connect(f).connect(g).connect(c.destination); src.start(t);
+    src.buffer = buf; src.connect(f).connect(g).connect(master); src.start(t);
   }
 
   const SOUNDS = {
@@ -64,6 +73,10 @@ const Sound = (() => {
     show();
     btn.addEventListener("click", () => {
       on = !on; try { localStorage.setItem(KEY, on ? "on" : "off"); } catch (e) {}
+      if (master) {
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.setTargetAtTime(on ? .8 : 0, ctx.currentTime, .007);
+      }
       show(); if (on) play("heal");
     });
   }
