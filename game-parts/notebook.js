@@ -231,7 +231,7 @@ const NOTEBOOK_CHAPTERS = [
         id: "subagent", quest: "subagent", from: "Quest 13",
         title: "Subagents: helpers with a job",
         what: "A <b>subagent</b> is a helper AI with its own job description. The main AI hands it a task and gets a report back.",
-        example: "<pre>---\nname: snoot-reviewer\ndescription: Reviews Snoot Pets changes\n---\nExplain problems in plain words.</pre>",
+        example: "<pre>---\nname: snoot-reviewer\ndescription: Reviews CritterScript changes\n---\nExplain problems in plain words.</pre>",
         remember: "A clear job description is the whole trick.",
       },
       {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Snoot Pets</title>
+  <title>CritterScript</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
   <link rel="stylesheet" href="game-parts/styles.css">
   <!-- This tiny script listens for typos in YOUR files (my-… and practice/…),
@@ -22,7 +22,7 @@
   <main class="shell">
     <!-- TOP BAR: just the essentials. Everything else lives in the ☰ menu. -->
     <header class="top">
-      <div class="brand"><span aria-hidden="true">🔥</span> Snoot Pets</div>
+      <div class="brand"><span aria-hidden="true">🔥</span> CritterScript</div>
       <nav class="top-actions">
         <span class="level" id="level">Level 0</span>
         <button type="button" class="top-btn" id="notebook-open" aria-label="Notebook">📓<span class="top-label"> Notebook</span><span class="nb-count" id="nb-count"></span></button>
@@ -144,7 +144,7 @@
       <p class="eyebrow">MORE</p>
       <p><button type="button" class="chip" id="howto-open">❓ How to play</button></p>
       <p><a href="guide.html">📖 Read the full guide</a></p>
-      <p><button type="button" class="chip" id="start-over">Start over</button> <span class="small">wipes quests, level and wins</span></p>
+      <p><button type="button" class="chip" id="start-over">Reset progress…</button> <span class="small">keeps your code and difficulty</span></p>
     </div>
   </aside>
 
@@ -183,15 +183,13 @@
       <button type="button" class="chip" id="ed-undo">Undo my typing</button>
       <button type="button" class="chip" id="ed-reset" hidden>Reset to original</button>
     </div>
-    <p class="small">Change a word or number, then <b>Save &amp; run</b>. A <b>green</b> bar means it worked; a <b>red</b> one says which line to fix. Your version stays in this browser only.</p>
+    <p class="small">Change a word or number, then <b>Save &amp; run</b>. A <b>green</b> bar means it worked; a <b>red</b> one says which line to fix. Your version stays in this browser. It runs as JavaScript in the game; edit only code you trust.</p>
   </aside>
 
-  <div class="modal-backdrop" id="modal" hidden>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <button type="button" class="modal-x" id="modal-x" aria-label="Close">✕</button>
-      <div id="modal-body"></div>
-    </div>
-  </div>
+  <dialog class="modal" id="modal" aria-labelledby="modal-title" hidden>
+    <button type="button" class="modal-x" id="modal-x" aria-label="Close">✕</button>
+    <div id="modal-body"></div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 

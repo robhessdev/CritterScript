@@ -4,7 +4,7 @@
 //
 //  Progress is saved in your browser ("localStorage"), so it
 //  stays on this browser on this computer. It never leaves
-//  your machine. The "Start over" button wipes it.
+//  your machine. "Reset progress…" clears progress without deleting learner code.
 // =========================================================
 
 const Lessons = (() => {
@@ -139,7 +139,7 @@ const Lessons = (() => {
       id: "changes", tier: 2, title: "Read the changes", next: "Find your change in red and green, in VS Code and on GitHub.", manual: true,
       why: "A <b>diff</b> shows exactly what changed: red lines removed, green lines added. Reading diffs is how you check what Claude, or anyone, really did.",
       steps: [
-        'Open your project on GitHub and click <b>Commits</b> to see your save points (for this project: <a href="https://github.com/robhessdev/snoot-pets/commits/main" target="_blank" rel="noopener">github.com/robhessdev/snoot-pets/commits/main</a>). Click the top one. Red lines were removed, green lines were added.',
+        'Open your project on GitHub and click <b>Commits</b> to see your save points (for this project: <a href="https://github.com/robhessdev/CritterScript/commits/main" target="_blank" rel="noopener">github.com/robhessdev/CritterScript/commits/main</a>). Click the top one. Red lines were removed, green lines were added.',
         "In VS Code, change one small thing in <b>my-embersnoot.js</b> (your victoryLine, say) and save.",
         "Click the <b>Source Control</b> icon on VS Code's left edge (three dots joined by lines). Click <b>my-embersnoot.js</b> under Changes: there's your change in red and green, before you've even made a save point.",
       ],
@@ -188,7 +188,7 @@ const Lessons = (() => {
       steps: [
         "In VS Code's file list, make a new folder named <code>.claude</code> (with the dot), and inside it a folder named <code>agents</code>.",
         "Inside <code>agents</code>, make a new file named <code>snoot-reviewer.md</code>.",
-        'Type this in, then save. The lines between the <code>---</code> marks are its name tag; the rest is its job description:<pre>---\nname: snoot-reviewer\ndescription: Reviews changes to the Snoot Pets game and explains problems in plain words for a beginner.\ntools: Read, Grep, Glob\n---\nYou review the Snoot Pets game. Read the files you are asked about,\nlook for bugs or confusing text, and explain each problem in one or\ntwo plain sentences a beginner can follow. Do not change any files.</pre>',
+        'Type this in, then save. The lines between the <code>---</code> marks are its name tag; the rest is its job description:<pre>---\nname: snoot-reviewer\ndescription: Reviews changes to the CritterScript game and explains problems in plain words for a beginner.\ntools: Read, Grep, Glob\n---\nYou review the CritterScript game. Read the files you are asked about,\nlook for bugs or confusing text, and explain each problem in one or\ntwo plain sentences a beginner can follow. Do not change any files.</pre>',
         'In the Claude app\'s <b>Code</b> tab (Snoot-Pets folder), paste: <code>Use the snoot-reviewer subagent to review practice/my-functions.js and my-embersnoot.js.</code> Watch for <b>snoot-reviewer</b> appearing as it works. If Claude can\'t find it, start a new Code session and try again.',
       ],
       check: () => !!progress.done.subagent,
@@ -275,10 +275,33 @@ const Lessons = (() => {
   }
   const myQuests = () => extras.quests;
 
+  // Reset records only the relevant part of code for each eligible quest.
+  // A change to one field (e.g. the name) cannot replay the other code quests.
+  const resetStamps = {
+    rename: () => S.name,
+    color: () => [S.colors.flame, S.colors.core],
+    power: () => D.moves.map((_, i) => S.moves[i]?.kind === "hit" ? S.moves[i].power : null),
+    newmove: () => S.moves.length,
+    claude: () => S.victoryLine,
+    bughunt: () => [typeof luckyBonus === "function" ? String(luckyBonus) : null, typeof isBigHit === "function" ? String(isBigHit) : null],
+    functions: () => typeof powerUp === "function" ? String(powerUp) : null,
+    myquest: () => myQuests().map(q => [q.title, String(q.check)]),
+  };
+  const resetStamp = id => JSON.stringify(resetStamps[id]());
   function evaluate() {
     const newly = [];
-    for (const q of QUESTS) if (!progress.done[q.id] && !q.manual && q.check()) { progress.done[q.id] = true; newly.push(q); }
-    if (newly.length) save();
+    const baseline = progress.resetBaseline || {};
+    let changed = false;
+    for (const q of QUESTS) {
+      if (progress.done[q.id] || q.manual || !q.check()) continue;
+      // An invalid or reverted edit does not erase the saved reset baseline.
+      if (Object.hasOwn(baseline, q.id) && baseline[q.id] === resetStamp(q.id)) continue;
+      if (Object.hasOwn(baseline, q.id)) delete baseline[q.id];
+      progress.done[q.id] = true;
+      newly.push(q);
+      changed = true;
+    }
+    if (changed) save();
     return newly;
   }
 
@@ -593,7 +616,7 @@ const Lessons = (() => {
     const close = () => { $("more").hidden = true; };
     $("more-open").addEventListener("click", open);
     $("more-close").addEventListener("click", close);
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("more").hidden) close(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").open && !$("more").hidden) { close(); $("more-open").focus(); } });
     // a code peek opened from the menu: close the menu so you can see it
     document.querySelectorAll("#more [data-peek]").forEach(b => b.addEventListener("click", close));
     $("all-quests-toggle").addEventListener("click", () => {
@@ -778,21 +801,48 @@ const Lessons = (() => {
     "Lose a spar and you get a tip about what to try next.",
   ];
   // ---- ❓ The pop-up: "How to play", and short intros at the start of Tier 2 and Tier 3 ----
-  function openModal(html, onClose) {
-    $("modal-body").innerHTML = html; $("modal").hidden = false; $("modal-x").focus();
-    const close = () => { $("modal").hidden = true; document.removeEventListener("keydown", esc); onClose && onClose(); };
-    const esc = e => { if (e.key === "Escape") close(); };
-    document.addEventListener("keydown", esc);
+  function openModal(html, { onClose, returnFocus = document.activeElement, initialFocus = "#modal-x" } = {}) {
+    const modal = $("modal"), body = $("modal-body");
+    if (modal.open) return false;
+    body.innerHTML = html;
+    modal.hidden = false;
+    const close = () => { if (modal.open) modal.close(); };
+    modal.onclose = () => {
+      modal.hidden = true;
+      const fallback = $("more-open");
+      const target = returnFocus instanceof HTMLElement && returnFocus !== document.body &&
+        returnFocus.isConnected && returnFocus.getClientRects().length ? returnFocus : fallback;
+      target?.focus();
+      onClose?.();
+    };
+    modal.onkeydown = e => {
+      if (e.key !== "Tab") return;
+      const controls = Array.from(modal.querySelectorAll("button, a[href], summary, select, input, textarea, [tabindex]"))
+        .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const first = controls[0], last = controls.at(-1);
+      if (!first) return;
+      if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     $("modal-x").onclick = close;
-    $("modal").onclick = e => { if (e.target === $("modal")) close(); };       // click outside the box
-    $("modal-body").querySelectorAll("[data-close]").forEach(b => b.onclick = close);
+    modal.onclick = e => {
+      if (e.target !== modal) return;
+      const rect = modal.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) close();
+    };
+    body.querySelectorAll("[data-close]").forEach(b => b.onclick = close);
+    modal.showModal();
+    modal.querySelector(initialFocus)?.focus();
+    return true;
   }
 
   // short: the first-visit version shows the 3 essentials, with the rest one click away.
   function howToHTML(news, short) {
     const name = esc(S.name);
     const newBox = news ? `<div class="modal-news"><p><b>🆕 New this time</b></p><ul>${WHATS_NEW.map(w => `<li>${w}</li>`).join("")}</ul></div>` : "";
-    return `<p class="eyebrow">HOW TO PLAY</p><h2 id="modal-title">Welcome to Snoot Pets</h2>${newBox}
+    return `<p class="eyebrow">HOW TO PLAY</p><h2 id="modal-title">Welcome to CritterScript</h2>${newBox}
       <div class="howto-grid">
         <div><p class="ht-icon">🔥</p><p><b>Your pet</b><br>${name} is yours, on the right. Dewsnoot, on the left, is the friendly opponent who guards his garden.</p></div>
         <div><p class="ht-icon">⚔️</p><p><b>Spar</b><br>The bubble over Dewsnoot shows his <b>next move</b>. Answer it: <b>Smoke Puff</b> dodges a 💧 splash, <b>Kindle</b> before a 🌿 shield so your doubled hit burns through, hit hard when he 💪 heals. Keys <b>1</b>–<b>4</b> work too. Whoever runs out of puff sits down.</p></div>
@@ -815,7 +865,11 @@ const Lessons = (() => {
     3: { title: "Tier 3: Builder", body: "Time to <b>work with AI agents</b>: build a helper subagent, watch Claude and Codex talk, and design a quest of your own.", tip: "Some steps happen in the Claude app's <b>Code</b> tab. Each quest tells you exactly what to paste." },
   };
   function tierIntro(tier) {
-    const t = TIER_INTROS[tier]; if (!t) return;
+    const t = TIER_INTROS[tier]; if (!t || progress.intros?.[tier]) return;
+    if ($("modal").open) {
+      $("modal").addEventListener("close", () => setTimeout(() => tierIntro(tier), 0), { once: true });
+      return;
+    }
     progress.intros = Object.assign({}, progress.intros, { [tier]: true }); save();
     openModal(`<p class="eyebrow">NEW TIER UNLOCKED</p><h2 id="modal-title">${t.title}</h2><p>${t.body}</p><p class="why">${t.tip}</p><button type="button" class="primary modal-go" data-close>Let's go</button>`);
   }
@@ -823,8 +877,8 @@ const Lessons = (() => {
   // First visit: How to play. After an update: How to play, with what's new on top.
   function showStartPopup() {
     const isNew = !progress.wins && !Object.keys(progress.done).length && !progress.howtoSeen;
-    if (isNew) { openModal(howToHTML(false, true), () => { progress.howtoSeen = true; progress.seenVersion = VERSION; save(); }); return; }
-    if (progress.seenVersion !== VERSION) openModal(howToHTML(true, true), () => { progress.howtoSeen = true; progress.seenVersion = VERSION; save(); });
+    if (isNew) { openModal(howToHTML(false, true), { onClose: () => { progress.howtoSeen = true; progress.seenVersion = VERSION; save(); } }); return; }
+    if (progress.seenVersion !== VERSION) openModal(howToHTML(true, true), { onClose: () => { progress.howtoSeen = true; progress.seenVersion = VERSION; save(); } });
   }
 
   // ---- 🔍 The console helper, for Quest 10 ----
@@ -843,15 +897,33 @@ const Lessons = (() => {
         return `+${n} puff! You just changed the game's state from the Console.`;
       },
     };
-    console.log("%c🔥 Snoot Pets console", "font-weight:bold;font-size:14px;color:#d9561f",
+    console.log("%c🔥 CritterScript console", "font-weight:bold;font-size:14px;color:#d9561f",
       "\nTry typing:  snoot.state()   then   snoot.givePuff(10)");
   }
 
   function initStartOver() {
-    const b = $("start-over"); let armed = false;
+    const b = $("start-over");
     b.addEventListener("click", () => {
-      if (!armed) { armed = true; b.textContent = "Sure? Click again to wipe progress"; setTimeout(() => { armed = false; b.textContent = "Start over"; }, 4000); return; }
-      progress = { wins: 0, losses: 0, done: {}, seen: [], checks: {}, difficulty: progress.difficulty }; save(); location.reload();   // savedPrint resets too
+      if (!openModal(`<h2 id="modal-title">Reset progress?</h2>
+        <p>This clears quests, level, wins and losses, and Notebook progress. Your code edits and difficulty stay. Existing edits will not earn quests again until you make a new qualifying change.</p>
+        <div class="reset-actions"><button type="button" class="chip" id="reset-cancel" data-close>Cancel</button>
+        <button type="button" class="primary" id="reset-confirm">Reset progress</button></div>
+        <p class="small" id="reset-error" role="status" hidden></p>`, { returnFocus: b, initialFocus: "#reset-cancel" })) return;
+      $("reset-confirm").onclick = () => {
+        const resetBaseline = Object.fromEntries(QUESTS
+          .filter(q => Object.hasOwn(resetStamps, q.id))
+          .map(q => [q.id, resetStamp(q.id)]));
+        const next = { wins: 0, losses: 0, done: {}, seen: [], checks: {}, difficulty: progress.difficulty,
+          howtoSeen: true, seenVersion: VERSION, resetBaseline };
+        try { localStorage.setItem(KEY, JSON.stringify(next)); }
+        catch {
+          $("reset-error").textContent = "Browser storage is unavailable. Your current progress was not reset.";
+          $("reset-error").hidden = false;
+          return;
+        }
+        progress = next;
+        location.reload();
+      };
     });
   }
 
@@ -872,7 +944,7 @@ const Lessons = (() => {
     document.querySelectorAll(".pet-name").forEach(el => el.textContent = S.name);
     // Your badge: "ROBIN · TEAM FLAME 🔥", or "YOU · TEAM FLAME 🔥" with no name.
     $("badge-you").textContent = `${(S.trainerName || "You").toUpperCase()} · ${S.teamName.toUpperCase()} 🔥`;
-    document.title = `Snoot Pets — ${S.name} vs Dewsnoot`;
+    document.title = `CritterScript — ${S.name} vs Dewsnoot`;
     Ember.mount($("ember-canvas"), S);
     Dew.mount($("dew-sprite"), $("dew-mover"));
     const newly = evaluate();
@@ -882,7 +954,7 @@ const Lessons = (() => {
     $("peek-close").addEventListener("click", () => $("peek").hidden = true);
     initStartOver();
     showStartPopup();
-    $("howto-open").addEventListener("click", () => { $("more").hidden = true; openModal(howToHTML(false)); });
+    $("howto-open").addEventListener("click", () => { $("more").hidden = true; openModal(howToHTML(false), { returnFocus: $("more-open") }); });
     initConsoleHelper();
     initMenu();
     initDifficulty();
@@ -894,7 +966,7 @@ const Lessons = (() => {
     $("nb-back").addEventListener("click", () => nbStep(-1));
     $("nb-next").addEventListener("click", () => nbStep(1));
     document.addEventListener("keydown", e => {
-      if ($("notebook").hidden) return;
+      if ($("notebook").hidden || $("modal").open) return;
       if (e.key === "Escape") closeNotebook();
       if (e.key === "ArrowRight") nbStep(1);
       if (e.key === "ArrowLeft") nbStep(-1);

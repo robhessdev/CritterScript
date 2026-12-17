@@ -1,0 +1,9 @@
+# CritterScript handoff
+
+## December 17, 2026: pass on audit blockers
+- Game, guide, and welcome use CritterScript. Lesson commit links point to the renamed GitHub repository. Legacy browser storage keys, console helper, pet names, and local folder instructions stay intact. No redirect was added for the old Pages URL; use https://robhessdev.github.io/CritterScript/.
+- At compact widths, title and controls can occupy separate rows. Menu, Notebook, and Sound retain accessible labels and 44px targets. The native help/welcome/intro dialog keeps the background inert, wraps Tab at either end, and returns focus on dismissal.
+- **Menu → Reset progress…** explicitly confirms the reset, keeps saved learner code and difficulty, and clears the record/Notebook/quest progress. Each code quest remembers the exact relevant value at reset. It needs a differently qualifying value before it awards again; unrelated edits and repeated reloads do not replay it. The code editor's separate “Reset to original” is still per file.
+- Run `node tests/release-smoke.cjs` (Node 22+ and installed Chrome; use `CHROME_BIN` elsewhere). The suite binds only localhost, uses temporary browser storage, and exercises 320/360/390/640 px widths, keyboard help and focus, touch emulation, a battle move, clean reset/retained code/re-award, and guide branding. It does not use live player saves. No build or dependency install is needed; open `index.html` or serve the folder.
+- Browser-edited code is intentionally executed as JavaScript on this origin. Use only code you trust; this change does not create a sandbox for shared or classroom code.
+- Remaining: verify Safari/VoiceOver, physical devices and real 200% zoom, all tier intros/side-panel accessibility, full progression, audio, and browser storage edge cases. This is a targeted release-blocker fix, not a full V1 acceptance.
