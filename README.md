@@ -6,6 +6,8 @@ CritterScript is an experimental browser-based RPG for learning to code. The ide
 
 **[Play the current prototype — no download](https://robhessdev.github.io/CritterScript/)**
 
+**Recommended for now:** For the best-tested experience, use desktop Google Chrome on a Mac. Other browsers and devices have not been fully tested.
+
 Start directly in your browser; local development is optional. Browser edits and progress stay in that browser's storage, not a separate backup. A private window may discard them when closed. Local Chrome checks covered desktop and simulated compact layouts; Safari, Firefox, physical devices and full progression remain unverified. See the [testing notes](HANDOFF.md).
 
 ## Getting started
